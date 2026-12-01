@@ -1,0 +1,27 @@
+# build output
+build/
+build-*/
+cmake-build-*/
+*.elf
+*.bin
+*.hex
+*.map
+*.o
+*.d
+
+# PlatformIO
+.pio/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# editors
+.vscode/ipch/
+.vscode/.browse.c_cpp.db*
+.idea/
+
+# OS
+.DS_Store
+*.log
