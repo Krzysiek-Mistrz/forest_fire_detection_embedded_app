@@ -1,0 +1,3 @@
+[submodule "PortaLoRa"]
+	path = PortaLoRa
+	url = git@github.com:Krzysiek-Mistrz/PortaLoRa.git
