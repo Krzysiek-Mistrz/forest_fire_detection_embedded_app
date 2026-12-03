@@ -17,6 +17,7 @@ computer through a USB LoRa dongle.
 | `PortaLoRa/` | Hardware-agnostic LoRa driver for SX127x, used by both nodes (git submodule) |
 | `tools/receiver.py` | PC-side receiver/sender for the Waveshare USB-TO-LoRa dongle |
 | `docs/` | Wiring tables for each node and the STM32 pinout |
+| `common/` | Platform independend files |
 
 ## Hardware
 
