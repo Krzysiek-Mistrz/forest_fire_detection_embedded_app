@@ -8,9 +8,11 @@
 #include "cmsis_os.h"
 #include "spi.h"
 #include "usart.h"
+#include "lora_callback.h"
 
 #define NODE_NAME        "stm32"
 #define BEACON_PERIOD_MS 2000U
+#define LOG log_printf // mesh logs go over UART2 2
 
 
 static lora_stm32_t radio_hw = {
@@ -21,7 +23,6 @@ static lora_stm32_t radio_hw = {
     .reset_pin  = GPIO_PIN_5,
 };
 static lora_t radio;
-static lora_packet_t packet;
 
 void lora_stm32_delay_ms(uint32_t ms) // override __weak...
 {
@@ -46,6 +47,16 @@ static void log_printf(const char *fmt, ...)
     }
 }
 
+// @brief called by the mesh when a msg addressed 2 this node arrives
+static void on_mesh_rx(node_id_t src, const uint8_t *payload, size_t len)
+{
+    while (len > 0 && (payload[len - 1] == '\r' || payload[len - 1] == '\n')) {
+        len--;
+    }
+    
+    log_printf("RX from 0x%04X (%u B): %.*s\r\n", src, (unsigned)len, (int)len, (const char *)payload);
+}
+
 void LoraAppTask(void *argument)
 {
     (void)argument;
@@ -58,25 +69,13 @@ void LoraAppTask(void *argument)
     }
 
     log_printf("LoRa init OK (" NODE_NAME ")\r\n");
+    mesh_init(HAL_GetUIDw0() ^ HAL_GetTick() ^ SysTick->VAL);
+    mesh_set_rx_callback(on_mesh_rx);
     uint32_t counter = 0;
     uint32_t last_tx = HAL_GetTick() - BEACON_PERIOD_MS;
 
     for (;;) {
-        status = lora_receive(&radio, &packet, 20);
-
-        if (status == LORA_OK) {
-            const uint8_t *data = packet.data;
-            size_t data_len = packet.len;
-            lora_waveshare_parse(&packet, &data, &data_len);
-            while (data_len > 0 && (data[data_len - 1] == '\r' || data[data_len - 1] == '\n')) {
-                data_len--;
-            }
-            log_printf("RX %u B rssi=%d snr=%d: %.*s\r\n",
-                       (unsigned)data_len, packet.rssi_dbm, packet.snr_db,
-                       (int)data_len, (const char *)data);
-        } else if (status != LORA_ERR_TIMEOUT) {
-            log_printf("RX error %d\r\n", status);
-        }
+        lora_callback(&radio); // receives & handles mesh traffic (forward, dedup, rx callback)
 
         if (HAL_GetTick() - last_tx >= BEACON_PERIOD_MS) {
             last_tx = HAL_GetTick();
@@ -84,7 +83,7 @@ void LoraAppTask(void *argument)
             int len = snprintf(msg, sizeof(msg), NODE_NAME " #%lu up=%lus\r\n",
                                (unsigned long)counter++,
                                (unsigned long)(last_tx / 1000U));
-            status = lora_waveshare_send(&radio, msg, (size_t)len);
+            status = mesh_send_payload(&radio, PC_NODE_ID, msg, (size_t)len);
             log_printf("TX %s (%d): %s", status == LORA_OK ? "ok" : "FAIL", status, msg);
         }
     }
