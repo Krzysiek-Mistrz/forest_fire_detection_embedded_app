@@ -1,13 +1,22 @@
+#pragma once
+
 #include "mesh.h"
 
-
-bool lora_callback(lora_t *lora) {
-    lora_packet_t packet;
+#define LORA_RX_TIMEOUT_MS 20 // how long we wait 4 a packet, it blocks the radio task...
 
 
-    lora_status_t status = lora_receive(lora, &packet, LORA_MAX_PAYLOAD);
+// @brief polls radio once, parses waveshare & mesh headers & passes the msg 2 the mesh
+// returns true only if a msg 4 this node was delivered
+static inline bool lora_callback(lora_t *lora) {
+    static lora_packet_t packet; // static, ~260 B is too much 4 small stack
+    lora_status_t status = lora_receive(lora, &packet, LORA_RX_TIMEOUT_MS);
+
+    if (status == LORA_ERR_TIMEOUT) {
+        return false; // nothing came, type shit...
+    }
     if (status != LORA_OK) {
         LOG("Error: Failed to receive LoRa packet. Status: %d\n", status);
+        
         return false;
     }
 
