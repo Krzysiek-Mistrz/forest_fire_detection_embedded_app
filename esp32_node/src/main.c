@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include "LoRa_port_esp32.h"
 #include "LoRa_waveshare.h"
+#include "lora_callback.h"
+#include "esp_random.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -22,7 +24,16 @@ static lora_esp32_t radio_hw = {
     .reset_pin = 9,
 };
 static lora_t radio;
-static lora_packet_t packet;
+
+// @brief called by the mesh when a msg addressed 2 this node arrives
+static void on_mesh_rx(node_id_t src, const uint8_t *payload, size_t len)
+{
+    while (len > 0 && (payload[len - 1] == '\r' || payload[len - 1] == '\n')) {
+        len--;
+    }
+
+    ESP_LOGI(TAG, "RX from 0x%04X (%u B): %.*s", src, (unsigned)len, (int)len, (const char *)payload);
+}
 
 static uint32_t millis(void)
 {
@@ -41,34 +52,20 @@ void app_main(void)
     }
 
     ESP_LOGI(TAG, "LoRa init OK (" NODE_NAME ")");
-
+    mesh_init(esp_random());
+    mesh_set_rx_callback(on_mesh_rx);
     uint32_t counter = 0;
     uint32_t last_tx = millis() - BEACON_PERIOD_MS;
 
     for (;;) {
-        status = lora_receive(&radio, &packet, 20);
-
-        if (status == LORA_OK) {
-            const uint8_t *data = packet.data;
-            size_t data_len = packet.len;
-            lora_waveshare_parse(&packet, &data, &data_len);
-
-            while (data_len > 0 && (data[data_len - 1] == '\r' || data[data_len - 1] == '\n')) {
-                data_len--;
-            }
-
-            ESP_LOGI(TAG, "RX %u B rssi=%d snr=%d: %.*s", (unsigned)data_len,
-                     packet.rssi_dbm, packet.snr_db, (int)data_len, (const char *)data);
-        } else if (status != LORA_ERR_TIMEOUT) {
-            ESP_LOGW(TAG, "RX error %d", status);
-        }
+        lora_callback(&radio); // receives & handles mesh traffic (forward, dedup, rx callback)
 
         if (millis() - last_tx >= BEACON_PERIOD_MS) {
             last_tx = millis();
             char msg[48];
             int len = snprintf(msg, sizeof(msg), NODE_NAME " #%lu up=%lus\r\n",
                                (unsigned long)counter++, (unsigned long)(last_tx / 1000U));
-            status = lora_waveshare_send(&radio, msg, (size_t)len);
+            status = mesh_send_payload(&radio, PC_NODE_ID, msg, (size_t)len);
             ESP_LOGI(TAG, "TX %s (%d) #%lu", status == LORA_OK ? "ok" : "FAIL", status,
                      (unsigned long)(counter - 1));
         }

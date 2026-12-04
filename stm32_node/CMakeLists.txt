@@ -55,11 +55,13 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
     ../PortaLoRa/LoRa
+    ../common
 )
 
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
+    OWN_ID=0x0001 # unique mesh node ID, every node needs a different one
 )
 
 # Remove wrong libob.a library dependency when using cpp files
