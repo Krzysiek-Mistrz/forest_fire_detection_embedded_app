@@ -9,6 +9,7 @@
 #include "spi.h"
 #include "usart.h"
 #include "lora_callback.h"
+#include "itf.h"
 
 #define NODE_NAME        "stm32"
 #define BEACON_PERIOD_MS 2000U
@@ -67,7 +68,7 @@ void LoraAppTask(void *argument)
         log_printf("LoRa init error %d - sprawdz polaczenia, ponawiam\r\n", status);
         osDelay(1000);
     }
-
+asadsda
     log_printf("LoRa init OK (" NODE_NAME ")\r\n");
     mesh_init(HAL_GetUIDw0() ^ HAL_GetTick() ^ SysTick->VAL);
     mesh_set_rx_callback(on_mesh_rx);
@@ -79,11 +80,14 @@ void LoraAppTask(void *argument)
 
         if (HAL_GetTick() - last_tx >= BEACON_PERIOD_MS) {
             last_tx = HAL_GetTick();
-            char msg[48];
-            int len = snprintf(msg, sizeof(msg), NODE_NAME " #%lu up=%lus\r\n",
-                               (unsigned long)counter++,
-                               (unsigned long)(last_tx / 1000U));
-            status = mesh_send_payload(&radio, PC_NODE_ID, msg, (size_t)len);
+            //intended way to fill msg
+            measurement_msg_t msg;
+            msg.payload.battery = 0; //get_battery
+            msg.payload.temp = 0; //get_temp
+            msg.payload.humidity = 0; //get_humidity
+            msg.payload.fire = 0; //get_fire
+            msg.payload.smoke = 0; //get_smoke
+            status = mesh_send(&radio, PC_NODE_ID, msg);
             log_printf("TX %s (%d): %s", status == LORA_OK ? "ok" : "FAIL", status, msg);
         }
     }
