@@ -9,7 +9,17 @@ typedef uint16_t seq_t;
 
 typedef enum {
     MEASUREMENTS,
+    LOCALIZATION
 } msg_type_t;
+
+// @brief data from fotorezistor
+typedef struct __attribute__((packed)) {
+    uint16_t battery;
+    uint16_t temp;
+    uint16_t humidity;
+    uint8_t fire;
+    uint8_t smoke;
+} localization_t;
 
 // @brief create this message at the start of interrupt lifecycle - store all data to it -> send
 typedef struct __attribute__((packed)) {
@@ -28,6 +38,18 @@ typedef struct __attribute__((packed)){
     ttl_t TTL; // time to live
     uint8_t msg_id;
 } mesh_header_t;
+
+// @brief mesh message = header + payload
+typedef struct __attribute__((packed)) {
+    mesh_header_t header;
+    uint8_t payload[];
+} mesh_msg_t;
+
+// @brief mesh message = header + payload
+typedef struct __attribute__((packed)) {
+    mesh_header_t header;
+    localization_t payload;
+} localization_msg_t;
 
 // @brief mesh message = header + payload
 typedef struct __attribute__((packed)) {
