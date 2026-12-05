@@ -67,7 +67,7 @@ void app_main(void)
             msg.payload.humidity = 3; //get_humidity
             msg.payload.fire = 4; //get_fire
             msg.payload.smoke = 5; //get_smoke
-            status = mesh_send(&radio, &msg);
+            status = mesh_send(&radio, (mesh_msg_t*)&msg, MEASUREMENTS, sizeof(msg.payload));
             ESP_LOGI(TAG, "TX %s (%d) #%lu", status == LORA_OK ? "ok" : "FAIL", status,
                      (unsigned long)(counter - 1));
         }

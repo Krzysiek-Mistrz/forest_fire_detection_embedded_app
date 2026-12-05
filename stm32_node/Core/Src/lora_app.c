@@ -69,7 +69,7 @@ void LoraAppTask(void *argument)
             msg.payload.humidity = 3; //get_humidity
             msg.payload.fire = 4; //get_fire
             msg.payload.smoke = 5; //get_smoke
-            status = mesh_send(&radio, &msg);
+            status = mesh_send(&radio, (mesh_msg_t*)&msg, MEASUREMENTS, sizeof(msg.payload));
             log_printf("TX %s (%d)\r\n", status == LORA_OK ? "ok" : "FAIL", status);
         }
     }

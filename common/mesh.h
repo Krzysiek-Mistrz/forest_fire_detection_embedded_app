@@ -73,18 +73,18 @@ static inline void mesh_set_rx_callback(mesh_rx_cb_t cb) {
 
 // @brief fills static tx buffer w/ header dst = PC, payload is written by the caller. returns NULL if too big
 // buffer is valid until the next call, no free() needed
-void fill_header(measurement_msg_t* msg) {
+void fill_header(mesh_msg_t* msg, uint8_t msg_id) {
     msg->header.src = OWN_ID;
     msg->header.dst = PC_NODE_ID;
     msg->header.seq = seq++;
     msg->header.TTL = MAX_TTL;
-    msg->header.msg_id = MEASUREMENTS;
+    msg->header.msg_id = msg_id;
 }
 
 // @brief listen-before-talk, checks the channel & if its busy waits random time & tries again
 // after MESH_LBT_TRIES we send anyway, better risk a collision than drop an alarm
-static inline lora_status_t mesh_send(lora_t *lora, measurement_msg_t* msg){
-    fill_header(msg);
+static inline lora_status_t mesh_send(lora_t *lora, mesh_msg_t* msg, uint8_t msg_id, size_t payload_len){
+    fill_header(msg, msg_id);
     for (int i = 0; i < MESH_LBT_TRIES; i++) {
         bool busy = false;
         lora_status_t status = lora_channel_busy(lora, &busy);
@@ -99,13 +99,13 @@ static inline lora_status_t mesh_send(lora_t *lora, measurement_msg_t* msg){
         lora->port.delay_ms(lora->port.ctx, mesh_random_range(MESH_BACKOFF_MIN_MS, MESH_BACKOFF_MAX_MS) * (i + 1));
     }
 
-    return lora_waveshare_send(lora, msg, sizeof(measurement_msg_t));
+    return lora_waveshare_send(lora, msg, sizeof(mesh_header_t) + payload_len);
 }
 
 // @brief forwards msg after a random delay, so all the neighbours that heard it dont rebroadcast at the same moment
-static inline bool forward_mesh_msg(lora_t *lora, measurement_msg_t* msg, size_t msg_size) {
+static inline bool forward_mesh_msg(lora_t *lora, mesh_msg_t* msg, size_t msg_size) {
     lora->port.delay_ms(lora->port.ctx, mesh_random_range(1, MESH_FWD_JITTER_MAX_MS));
-    lora_status_t status = mesh_send(lora, msg);
+    lora_status_t status = mesh_send(lora, msg, msg->header.msg_id, msg_size - sizeof(mesh_header_t));
 
     return status == LORA_OK;
 }
@@ -113,7 +113,7 @@ static inline bool forward_mesh_msg(lora_t *lora, measurement_msg_t* msg, size_t
 // @brief handles msg received 4m the radio-> skips own & duplicate msgs, delivers msgs 4 us 2 the rx callback
 // & forwards the rest flooding till TTL ends
 static inline mesh_status_t mesh_receive(lora_t *lora, void *raw_data, size_t data_len){
-    measurement_msg_t *mesh_msg = (measurement_msg_t *)raw_data;
+    mesh_msg_t *mesh_msg = (mesh_msg_t *)raw_data;
 
     if (data_len < sizeof(mesh_header_t)) {
         return MESH_SKIP;
