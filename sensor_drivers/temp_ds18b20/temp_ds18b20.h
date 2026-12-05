@@ -11,7 +11,7 @@
  *
  * @par Backend selection
  * Define ::DS18B20_PLATFORM_STM32 or ::DS18B20_PLATFORM_ESP32
- * (sensor_drivers/CMakeLists.txt does that from `-DDS18B20_TARGET=STM32|ESP32`).
+ * (sensor_drivers/temp_ds18b20/CMakeLists.txt does that from `-DDS18B20_TARGET=STM32|ESP32`).
  * Without an explicit define the header falls back to `ESP_PLATFORM` (ESP-IDF)
  * or `USE_HAL_DRIVER` (STM32CubeMX).
  */
