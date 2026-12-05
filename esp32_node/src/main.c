@@ -61,11 +61,13 @@ void app_main(void)
         lora_callback(&radio); // receives & handles mesh traffic (forward, dedup, rx callback)
 
         if (millis() - last_tx >= BEACON_PERIOD_MS) {
-            last_tx = millis();
-            char msg[48];
-            int len = snprintf(msg, sizeof(msg), NODE_NAME " #%lu up=%lus\r\n",
-                               (unsigned long)counter++, (unsigned long)(last_tx / 1000U));
-            status = mesh_send_payload(&radio, PC_NODE_ID, msg, (size_t)len);
+            measurement_msg_t msg;
+            msg.payload.battery = 1; //get_battery
+            msg.payload.temp = 2; //get_temp
+            msg.payload.humidity = 3; //get_humidity
+            msg.payload.fire = 4; //get_fire
+            msg.payload.smoke = 5; //get_smoke
+            status = mesh_send(&radio, &msg);
             ESP_LOGI(TAG, "TX %s (%d) #%lu", status == LORA_OK ? "ok" : "FAIL", status,
                      (unsigned long)(counter - 1));
         }

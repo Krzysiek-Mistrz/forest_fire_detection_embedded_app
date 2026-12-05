@@ -10,10 +10,10 @@
 #include "usart.h"
 #include "lora_callback.h"
 #include "itf.h"
+#include "logger.h"
 
 #define NODE_NAME        "stm32"
 #define BEACON_PERIOD_MS 2000U
-#define LOG log_printf // mesh logs go over UART2 2
 
 
 static lora_stm32_t radio_hw = {
@@ -28,24 +28,6 @@ static lora_t radio;
 void lora_stm32_delay_ms(uint32_t ms) // override __weak...
 {
     osDelay(ms);
-}
-
-static void log_printf(const char *fmt, ...)
-{
-    static char line[320];
-    va_list args;
-    va_start(args, fmt);
-    // vsnprintf returns the number of characters that would have been written if enough space had been available
-    int n = vsnprintf(line, sizeof(line), fmt, args);
-    va_end(args);
-
-    if (n > 0) {
-        if (n >= (int)sizeof(line)) {
-            n = sizeof(line) - 1;
-        }
-
-        HAL_UART_Transmit(&huart2, (uint8_t *)line, (uint16_t)n, 100);
-    }
 }
 
 // @brief called by the mesh when a msg addressed 2 this node arrives
@@ -82,11 +64,11 @@ void LoraAppTask(void *argument)
             last_tx = HAL_GetTick();
             //intended way to fill msg
             measurement_msg_t msg;
-            msg.payload.battery = 0; //get_battery
-            msg.payload.temp = 0; //get_temp
-            msg.payload.humidity = 0; //get_humidity
-            msg.payload.fire = 0; //get_fire
-            msg.payload.smoke = 0; //get_smoke
+            msg.payload.battery = 1; //get_battery
+            msg.payload.temp = 2; //get_temp
+            msg.payload.humidity = 3; //get_humidity
+            msg.payload.fire = 4; //get_fire
+            msg.payload.smoke = 5; //get_smoke
             status = mesh_send(&radio, &msg);
             log_printf("TX %s (%d)\r\n", status == LORA_OK ? "ok" : "FAIL", status);
         }
