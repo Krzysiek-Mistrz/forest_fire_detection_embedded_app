@@ -71,6 +71,16 @@ static inline void mesh_set_rx_callback(mesh_rx_cb_t cb) {
     mesh_rx_cb = cb;
 }
 
+// @brief fills static tx buffer w/ header dst = PC, payload is written by the caller. returns NULL if too big
+// buffer is valid until the next call, no free() needed
+void fill_header(measurement_msg_t* msg) {
+    msg->header.src = OWN_ID;
+    msg->header.dst = PC_NODE_ID;
+    msg->header.seq = seq++;
+    msg->header.TTL = MAX_TTL;
+    msg->header.msg_id = MEASUREMENTS;
+}
+
 // @brief listen-before-talk, checks the channel & if its busy waits random time & tries again
 // after MESH_LBT_TRIES we send anyway, better risk a collision than drop an alarm
 static inline lora_status_t mesh_send(lora_t *lora, measurement_msg_t* msg){
@@ -90,17 +100,6 @@ static inline lora_status_t mesh_send(lora_t *lora, measurement_msg_t* msg){
     }
 
     return lora_waveshare_send(lora, msg, sizeof(measurement_msg_t));
-}
-
-
-// @brief fills static tx buffer w/ header dst = PC, payload is written by the caller. returns NULL if too big
-// buffer is valid until the next call, no free() needed
-void fill_header(measurement_msg_t* msg) {
-    msg->header.src = OWN_ID;
-    msg->header.dst = PC_NODE_ID;
-    msg->header.seq = seq++;
-    msg->header.TTL = MAX_TTL;
-    msg->header.msg_id = MEASUREMENTS;
 }
 
 // @brief forwards msg after a random delay, so all the neighbours that heard it dont rebroadcast at the same moment
@@ -136,7 +135,7 @@ static inline mesh_status_t mesh_receive(lora_t *lora, void *raw_data, size_t da
 
     if (mesh_msg->header.dst == OWN_ID) {
         if (mesh_rx_cb != NULL) {
-            mesh_rx_cb(mesh_msg->header.src, mesh_msg->payload, data_len - sizeof(mesh_header_t));
+            mesh_rx_cb(mesh_msg->header.src, (const uint8_t *)&mesh_msg->payload, data_len - sizeof(mesh_header_t));
         }
 
         return MESH_OK;
