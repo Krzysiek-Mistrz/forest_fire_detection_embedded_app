@@ -25,6 +25,26 @@
 #define MESH_FWD_JITTER_MAX_MS 100 // random delay b4 forwarding so neighbours dont all talk at once
 
 
+<<<<<<< Updated upstream
+=======
+typedef uint16_t node_id_t;
+typedef uint8_t ttl_t;
+typedef uint16_t seq_t;
+
+// @brief mesh header, sits at the start of every payload -> after the waveshare header
+typedef struct __attribute__((packed)){
+    node_id_t src; // source node ID
+    node_id_t dst; // destination node ID
+    seq_t seq; // sequence number which in simple words is a counter that increments 4 every message...
+    ttl_t TTL; // time to live
+} mesh_header_t;
+
+// @brief mesh message = header + payload
+typedef struct __attribute__((packed)) {
+    mesh_header_t header; // mesh header
+    uint8_t payload[]; // array mem 4 payload
+} mesh_msg_t;
+>>>>>>> Stashed changes
 
 // @brief status codes 4 mesh ops
 typedef enum {
@@ -119,11 +139,17 @@ static inline mesh_status_t mesh_receive(lora_t *lora, void *raw_data, size_t da
         return MESH_SKIP;
     }
 
+    // skip msgs that we sent ourselves, they r duplicates of what we already forwarded
     if (mesh_msg->header.src == OWN_ID) {
         return MESH_SKIP;
     }
 
+<<<<<<< Updated upstream
     for (uint16_t i = 0; i < 256; i++) {
+=======
+    // skip msgs which r alreadyt in our cache
+    for (uint16_t i = 0; i < mesh_header_cache_count; i++) {
+>>>>>>> Stashed changes
         if (mesh_header_cache[i].src == mesh_msg->header.src &&
             mesh_header_cache[i].seq == mesh_msg->header.seq &&
             mesh_header_cache[i].dst == mesh_msg->header.dst) {
@@ -133,6 +159,14 @@ static inline mesh_status_t mesh_receive(lora_t *lora, void *raw_data, size_t da
 
     mesh_header_cache[mesh_header_cache_index++] = mesh_msg->header;
 
+<<<<<<< Updated upstream
+=======
+    if (mesh_header_cache_count < 256) {
+        mesh_header_cache_count++;
+    }
+
+    // if the msg is 4 us, call the callback & dont forward it
+>>>>>>> Stashed changes
     if (mesh_msg->header.dst == OWN_ID) {
         if (mesh_rx_cb != NULL) {
             mesh_rx_cb(mesh_msg->header.src, (const uint8_t *)&mesh_msg->payload, data_len - sizeof(mesh_header_t));
@@ -141,6 +175,7 @@ static inline mesh_status_t mesh_receive(lora_t *lora, void *raw_data, size_t da
         return MESH_OK;
     }
 
+    // decrement ttl so that packets dont flood the network...
     if (mesh_msg->header.TTL-- <= 1) {
         return MESH_SKIP;
     }

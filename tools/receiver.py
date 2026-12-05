@@ -3,8 +3,8 @@
 """
 PC-side receiver for the Waveshare USB-TO-LoRa dongle (mesh version)
 Every packet from the nodes starts with a 7 B mesh header: src(2) dst(2) seq(2) ttl(1), all little-endian, then the payload.
-Duplicates (the same node heard via several relays) are dropped by (src, seq).
-To send: type "<node id> <text>", e.g. "2 hello" or "0x0002 hello" -> goes to node 2 as a mesh message.
+Duplicates -> the same node heard via several relays r dropped by src, seq.
+2 send: type "<node id> <text>", e.g. "2 hello" or "0x0002 hello" -> goes to node 2 as a mesh message.
 Usage: python3 tools/receiver.py [port]
 !!!requires pyserial!!!
 """

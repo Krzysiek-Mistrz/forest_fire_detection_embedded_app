@@ -11,10 +11,10 @@ GND	            GND	            Ground
 
 MQ-2 Module
 Module Pin	    STM32 Pin / Notes
-VCC	            5V (VIN)	5V
+VCC	            mosfet source, gate stm32 = pa1	 5V
 GND	            GND	        Ground
-A0	            Not used	Not used
-D0	            PB0 (D3)	Digital input (controlled via potentiometer)
+A0	            PB0 (D3)	Analog
+D0	            Not used    Not used
 
 4× HW-484 Modules
 Module Pin	    STM32 Pin / Notes
@@ -35,3 +35,5 @@ VIN             Input from panel/charger
 BAT	            Connection to Li-Ion cell
 VOUT	        Stabilized voltage output for powering the board
 GND             GND	Common ground
+
+batt adc measurement -> pc15 = do puszczenia pradu &, pc14 = bramka sterrowanie adc
