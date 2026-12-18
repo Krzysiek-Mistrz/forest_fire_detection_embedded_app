@@ -49,6 +49,12 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ../PortaLoRa/LoRa/LoRa.c
     ../PortaLoRa/LoRa/LoRa_waveshare.c
     ../PortaLoRa/LoRa/LoRa_port_stm32.c
+    Core/Src/sensors_app.c
+    # the PortaLoRa glue is an example of MeshLib, it is compiled straight from the submodule
+    ../MeshLib/examples/portalora/src/portalora_glue.c
+    # HAL ADC is not enabled in CubeMX (ADC1 is set up by hand in sensors_app.c), so its sources r added here
+    Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_adc.c
+    Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_adc_ex.c
 )
 
 # Add include paths
@@ -56,13 +62,22 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
     ../PortaLoRa/LoRa
     ../common
+    ../MeshLib/examples/portalora/include
 )
 
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
     OWN_ID=0x0001 # unique mesh node ID, every node needs a different one
+    HAL_ADC_MODULE_ENABLED # turns on HAL ADC w/o touching the generated stm32l4xx_hal_conf.h
 )
+
+# sensor libs, git submodules, DS18B20 over USART1 & battery over ADC1, the STM32 port is picked automatically
+add_subdirectory(../DS18B20Lib ${CMAKE_BINARY_DIR}/DS18B20Lib)
+add_subdirectory(../BatteryLib ${CMAKE_BINARY_DIR}/BatteryLib)
+
+# mesh, git submodule, hardware agnostic core
+add_subdirectory(../MeshLib ${CMAKE_BINARY_DIR}/MeshLib)
 
 # Remove wrong libob.a library dependency when using cpp files
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
@@ -70,6 +85,9 @@ list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
 # Add linked libraries
 target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
+    ds18b20
+    batt_sense
+    meshlib
 
     # Add user defined libraries
 )
