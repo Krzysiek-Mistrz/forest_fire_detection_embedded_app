@@ -1,3 +1,12 @@
 [submodule "PortaLoRa"]
 	path = PortaLoRa
 	url = git@github.com:Krzysiek-Mistrz/PortaLoRa.git
+[submodule "DS18B20Lib"]
+	path = DS18B20Lib
+	url = git@github.com:Krzysiek-Mistrz/DS18B20Lib.git
+[submodule "BatteryLib"]
+	path = BatteryLib
+	url = git@github.com:Krzysiek-Mistrz/BatteryLib.git
+[submodule "MeshLib"]
+	path = MeshLib
+	url = git@github.com:Krzysiek-Mistrz/MeshLib.git
