@@ -1,0 +1,5 @@
+# core 1 runs the 1-Wire slave w/ interrupts off 4ever -> its watchdogs must not check it
+CONFIG_ESP_INT_WDT_CHECK_CPU1=n
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=n
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_FREERTOS_HZ=1000

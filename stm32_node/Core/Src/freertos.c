@@ -26,6 +26,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "lora_app.h"
+#include "sensors_app.h"
 
 /* USER CODE END Includes */
 
@@ -105,6 +106,7 @@ void MX_FREERTOS_Init(void) {
   if (osThreadNew(LoraAppTask, NULL, &loraTask_attributes) == NULL) {
     Error_Handler();
   }
+  sensors_app_start(); // sensor task + queues 4 the lora task
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */

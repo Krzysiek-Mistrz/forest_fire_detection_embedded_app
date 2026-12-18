@@ -1,36 +1,77 @@
+/**
+ * @file lora_callback.h
+ * @brief radio loop helpers: rx polling, re-init & watchdog
+ */
 #pragma once
 
-#include "mesh.h"
+#include "portalora_glue.h"
+#include "logger.h"
 
-#define LORA_RX_TIMEOUT_MS 20 // how long we wait 4 a packet, it blocks the radio task...
+// unique per node, set by the build e.g. -DOWN_ID=0x0002
+#ifndef OWN_ID
+#error "OWN_ID not defined, add -DOWN_ID=<unique id> to the compile definitions of this node"
+#endif
 
+#define LORA_RX_TIMEOUT_MS 20   // blocks the radio task
+#define LORA_WD_WINDOW_MS  1000 // watchdog checks the crc error count once per window
+#define LORA_WD_CRC_BURST  100  // more crc errs per window than real packets give, ~40/s at SF7, -> radio is dead
 
-// @brief polls radio once, parses waveshare & mesh headers & passes the msg 2 the mesh
-// returns true only if a msg 4 this node was delivered
-static inline bool lora_callback(lora_t *lora) {
-    static lora_packet_t packet; // static, ~260 B is too much 4 small stack
-    lora_status_t status = lora_receive(lora, &packet, LORA_RX_TIMEOUT_MS);
+/**
+ * @brief polls the radio once, the glue hands a received frame 2 the mesh
+ * @param mesh mesh node state
+ * @param lora radio handle
+ * @return true only if a msg 4 this node was delivered
+ */
+static inline bool lora_callback(mesh_t *mesh, lora_t *lora) {
+    // just poll the radio & hand a received frame 2 the mesh, forwarding etc. happen inside
+    mesh_status_t status = portalora_glue_poll(mesh, lora, LORA_RX_TIMEOUT_MS);
 
-    if (status == LORA_ERR_TIMEOUT) {
-        return false; // nothing came, type shit...
+    if (status == MESH_ERR_RX) {
+        LOG("Error: Failed to receive LoRa packet.\r\n");
     }
-    if (status != LORA_OK) {
-        LOG("Error: Failed to receive LoRa packet. Status: %d\n", status);
-        
-        return false;
+    if (status == MESH_ERR_TX) {
+        LOG("Error: Failed to forward a mesh msg.\r\n");
     }
 
-    const uint8_t *raw_data = NULL;
-    size_t data_len = 0;
+    return status == MESH_DELIVERED;
+}
 
-    if (!lora_waveshare_parse(&packet, &raw_data, &data_len)) {
-        LOG("Error: Failed to parse LoRa packet.\n");
-        return false;
+/**
+ * @brief inits the radio again w/ the same port & config
+ * @param lora radio handle
+ * @param why reason, only logged
+ * @return lora_init() status
+ */
+static inline lora_status_t lora_reinit(lora_t *lora, const char *why) {
+    // lora_init memsets *lora, so port & cfg must be copies
+    lora_port_t port = lora->port;
+    lora_config_t cfg = lora->cfg;
+    lora_status_t status = lora_init(lora, &port, &cfg);
+    LOG("radio %s -> re-init %s (%d)\r\n", why, status == LORA_OK ? "ok" : "FAIL", status);
+
+    return status;
+}
+
+/**
+ * @brief radio watchdog, call it in the radio loop
+ * @param lora radio handle
+ * @note after a power glitch the SX1278 stops answering on SPI (every reg reads 0xFF) -> endless crc errors,
+ * fake "channel busy" & fake "TX ok". A failed TX is handled by the caller w/ lora_reinit()
+ */
+static inline void lora_watchdog(lora_t *lora) {
+    static uint32_t window_start = 0;
+    static uint32_t window_crc = 0;
+    uint32_t now = lora->port.millis(lora->port.ctx);
+
+    if (now - window_start < LORA_WD_WINDOW_MS) {
+        return;
     }
 
-    if (data_len < sizeof(mesh_header_t)) {
-        LOG("Error: Received data is too short to contain a valid mesh header.\n");
-        return false;
+    window_start = now;
+
+    if (lora->crc_errors - window_crc >= LORA_WD_CRC_BURST) {
+        lora_reinit(lora, "flooded w/ crc errors");
     }
-    return mesh_receive(lora, (void *)raw_data, data_len) == MESH_OK;
+
+    window_crc = lora->crc_errors; // lora_init zeroes the counter, so read it after
 }
